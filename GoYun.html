@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🪙 允哥的超級任務 🪙</title>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* 全新莫蘭迪清爽配色：鼠尾草綠 + 燕麥灰 */
+            --bg-color: #F4F6F5;      /* 帶點灰綠的極淺底色 */
+            --card-bg: #FFFFFF;       /* 純白卡片 */
+            --border-color: #E2E8E4;  /* 柔和的卡片邊框 */
+            --text-main: #4A5650;     /* 深墨綠色文字，取代純黑 */
+            --text-muted: #8B9B94;    /* 淺灰綠色次要文字 */
+            --nav-bg: #FFFFFF;
+            --header-bg: #8DA399;     /* 莫蘭迪鼠尾草綠 */
+            --header-gradient: linear-gradient(135deg, #8DA399, #7A8C81);
+            --highlight: #E5A93C;     /* 金幣強調色 */
+        }
+
+        body {
+            font-family: 'M PLUS Rounded 1c', "微軟正黑體", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0; padding: 0;
+            display: flex; flex-direction: column;
+            height: 100vh; overflow: hidden;
+            font-size: 18px;
+        }
+
+        #page-content {
+            flex: 1; overflow-y: auto; padding: 15px 15px 85px 15px;
+        }
+
+        .page { display: none; opacity: 0; }
+        .page.active { display: block; animation: fadeIn 0.4s ease forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 頂部頭像卡片 */
+        .header-card {
+            background: var(--header-gradient);
+            border-radius: 25px; padding: 25px 20px;
+            text-align: center; box-shadow: 0 6px 15px rgba(0,0,0,0.06);
+            margin-bottom: 20px; color: white;
+            position: relative; overflow: hidden;
+        }
+
+        @keyframes breathing {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        .header-user {
+            display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+        }
+        .username { font-size: 26px; font-weight: 800; letter-spacing: 2px; }
+        
+        .coins-display { 
+            font-size: 65px; font-weight: 800; 
+            text-shadow: 2px 3px 5px rgba(0,0,0,0.15);
+            color: #FFDE7D; animation: breathing 3s infinite ease-in-out;
+            display: inline-block;
+        }
+        .coins-display span.icon { font-size: 40px; }
+
+        @keyframes coinBounce {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.4) translateY(-10px); color: #FFF; }
+            100% { transform: scale(1); }
+        }
+        .coin-anim { animation: coinBounce 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important; }
+
+        /* 通用卡片設計 */
+        .card {
+            background: var(--card-bg); border-radius: 25px;
+            padding: 20px; margin-bottom: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+            border: 1px solid var(--border-color);
+        }
+        .card h3 {
+            margin-top: 0; color: var(--text-main); font-size: 20px;
+            border-left: 6px solid var(--header-bg); padding-left: 12px;
+        }
+
+        /* 底部導航欄 */
+        #bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; height: 75px;
+            background-color: var(--nav-bg); border-top: 1px solid var(--border-color);
+            display: flex; justify-content: space-around; align-items: center;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.03); z-index: 1000;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center;
+            cursor: pointer; color: #B0BEC5; font-size: 15px; font-weight: 800;
+            transition: 0.3s;
+        }
+        .nav-item.active { color: var(--header-bg); transform: translateY(-4px) scale(1.1); }
+        .nav-icon { font-size: 26px; margin-bottom: 4px; }
+
+        /* ================= 任務頁面樣式 (無背景色) ================= */
+        #task-list { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+        .task-card {
+            background: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 22px; padding: 30px 10px; text-align: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.02); position: relative;
+            cursor: pointer; transition: 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            min-height: 100px;
+        }
+        .task-card:active { transform: scale(0.92); }
+        
+        .task-text { color: var(--text-main); font-weight: 800; font-size: 18px; line-height: 1.4; }
+        .task-score-text { color: var(--highlight); font-size: 16px; margin-top: 12px; font-weight: 800; }
+
+        .task-card.completed { 
+            background: #F8FAF9; 
+            border-color: #B5C4BC;
+            transform: scale(0.96); 
+        }
+        .task-card.completed .task-text { color: var(--text-muted); text-decoration: line-through; }
+        
+        @keyframes popIn {
+            0% { transform: scale(0.5) rotate(-20deg); opacity: 0; }
+            70% { transform: scale(1.3) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+        .check-overlay {
+            position: absolute; top: -10px; right: -10px;
+            font-size: 20px; color: white; background-color: #4CAF50;
+            border-radius: 50%; width: 32px; height: 32px;
+            display: none; align-items: center; justify-content: center;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.15); border: 3px solid white;
+        }
+        .task-card.completed .check-overlay { display: flex; animation: popIn 0.4s forwards; }
+
+        .custom-area { display: flex; gap: 10px; margin-top: 15px; }
+        input[type="text"] {
+            flex: 1; border: 2px solid var(--border-color); border-radius: 15px;
+            padding: 15px; font-size: 18px; font-family: inherit; outline: none;
+            color: var(--text-main);
+        }
+        input[type="text"]:focus { border-color: var(--header-bg); }
+        .btn-main {
+            background: var(--header-bg); color: white; border: none; font-size: 18px;
+            padding: 10px 20px; border-radius: 15px; font-weight: 800;
+            font-family: inherit; cursor: pointer; transition: 0.2s;
+        }
+        .btn-main:active { transform: scale(0.92); }
+
+        /* ================= 獎勵頁面樣式 (2x2 無背景色) ================= */
+        #reward-list { 
+            display: grid; grid-template-columns: 1fr 1fr; gap: 15px; 
+        }
+
+        .reward-card {
+            display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+            background: var(--card-bg); border-radius: 22px; padding: 25px 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.02); border: 2px solid var(--border-color);
+            cursor: pointer; transition: 0.2s; min-height: 120px;
+        }
+        .reward-card:active { transform: scale(0.92); background: #F9F9F9; }
+        
+        .reward-name { font-weight: 800; font-size: 18px; margin-bottom: 12px; color: var(--text-main); line-height: 1.4; }
+        
+        .reward-cost-tag { 
+            background: #FFF9E6; color: #D49A36; 
+            padding: 6px 14px; border-radius: 12px; 
+            font-size: 16px; font-weight: 800; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+            border: 1px solid #FFEBB8;
+        }
+
+        .reward-status {
+            font-size: 14px; font-weight: 700; margin-top: 12px;
+        }
+        .status-ready { color: #5B9B75; } 
+        .status-wait { color: var(--text-muted); }
+
+        /* ================= 紀錄頁面與明細 ================= */
+        .report-card {
+            background: var(--header-gradient); border-radius: 25px;
+            padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-around;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08); color: white;
+        }
+        .report-item { text-align: center; }
+        .report-value { font-size: 32px; font-weight: 800; margin-bottom: 4px; }
+        .report-label { font-size: 15px; opacity: 0.9; }
+
+        .history-list {
+            max-height: 250px; overflow-y: auto; margin-top: 10px; padding-right: 5px;
+        }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 0; border-bottom: 1px dashed var(--border-color); font-size: 16px;
+        }
+        .history-item:last-child { border-bottom: none; }
+        .history-time { color: var(--text-muted); font-size: 14px; width: 65px; }
+        .history-desc { flex: 1; font-weight: 700; padding: 0 10px; color: var(--text-main); }
+        .history-amt { font-weight: 800; font-size: 18px; }
+        .amt-pos { color: #5B9B75; }
+        .amt-neg { color: #C26D6D; }
+
+        /* 彩帶特效畫布 */
+        #confetti-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999;
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="confetti-canvas"></canvas>
+
+    <div id="page-content">
+        <div class="header-card">
+            <div class="header-user">
+                <span class="username">👶 允哥的寶箱</span>
+            </div>
+            <div class="coins-display" id="total-score-container">
+                <span id="total-coins">0</span><span class="icon">🪙</span>
+            </div>
+        </div>
+
+        <div id="page-task" class="page active">
+            <div id="task-list"></div>
+            <div class="card" style="margin-top:20px;">
+                <div class="custom-area">
+                    <input type="text" id="custom-task-name" placeholder="輸入其他好表現...">
+                    <button class="btn-main" onclick="addCustomTask()">加分</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-reward" class="page">
+            <div id="reward-list"></div>
+        </div>
+
+        <div id="page-record" class="page">
+            <div class="report-card">
+                <div class="report-item">
+                    <div class="report-value" id="week-earned-points">0</div>
+                    <div class="report-label">本週獲得</div>
+                </div>
+                <div class="report-item">
+                    <div class="report-value" id="week-completed-tasks">0</div>
+                    <div class="report-label">完成任務</div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>點數明細 (時間軸)</h3>
+                <div class="history-list" id="history-container"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('task')">
+            <span class="nav-icon">💪</span><span>任務</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('reward')">
+            <span class="nav-icon">🎁</span><span>獎勵</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('record')">
+            <span class="nav-icon">📖</span><span>紀錄</span>
+        </div>
+    </div>
+
+    <script>
+        // 升級資料庫到 v7
+        let totalCoins = parseInt(localStorage.getItem('yunge_v7_coins')) || parseInt(localStorage.getItem('yunge_v6_coins')) || 0;
+        let dailyEarnedLog = JSON.parse(localStorage.getItem('yunge_v7_log')) || JSON.parse(localStorage.getItem('yunge_v6_log')) || {};
+        let dailyCheckboxStates = JSON.parse(localStorage.getItem('yunge_v7_tasks')) || JSON.parse(localStorage.getItem('yunge_v6_tasks')) || {};
+        let transactionHistory = JSON.parse(localStorage.getItem('yunge_v7_history')) || JSON.parse(localStorage.getItem('yunge_v6_history')) || [];
+        
+        const getTodayStr = () => (new Date(Date.now() - (new Date()).getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+        const todayStr = getTodayStr();
+
+        // 移除圖示，純文字任務
+        const tasks = [
+            { id: 't1', text: '刷牙和上廁所' },
+            { id: 't2', text: '自己選衣服穿' },
+            { id: 't3', text: '幫忙洗碗' },
+            { id: 't4', text: '讀書 30 分鐘' },
+            { id: 't5', text: '唸英文單字' },
+            { id: 't6', text: '15分鐘內吃完飯' }
+        ];
+
+        // 移除圖示，更新獎勵名稱與點數
+        const rewards = [
+            { id: 'r1', name: '看電視 30分鐘', cost: 5 },
+            { id: 'r2', name: '玩iPad 30分鐘', cost: 8 },
+            { id: 'r3', name: '玩switch 30分鐘', cost: 12 },
+            { id: 'r4', name: '其他獎勵', cost: 1 }
+        ];
+
+        function init() {
+            if (!dailyEarnedLog[todayStr]) dailyEarnedLog[todayStr] = { earnedCoins: 0 };
+            if (!dailyCheckboxStates[todayStr]) dailyCheckboxStates[todayStr] = [];
+            switchPage('task');
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            document.getElementById('total-coins').innerText = totalCoins;
+            saveData();
+            renderTasks();
+            renderRewards();
+            renderReport();
+            renderHistory();
+        }
+
+        function saveData() {
+            localStorage.setItem('yunge_v7_coins', totalCoins);
+            localStorage.setItem('yunge_v7_log', JSON.stringify(dailyEarnedLog));
+            localStorage.setItem('yunge_v7_tasks', JSON.stringify(dailyCheckboxStates));
+            localStorage.setItem('yunge_v7_history', JSON.stringify(transactionHistory));
+        }
+
+        function logTransaction(desc, amount) {
+            const now = new Date();
+            const timeStr = `${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            transactionHistory.unshift({ time: timeStr, desc: desc, amount: amount });
+            if(transactionHistory.length > 50) transactionHistory.pop();
+        }
+
+        function switchPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.getElementById(`page-${pageName}`).classList.add('active');
+            
+            const navItems = document.querySelectorAll('.nav-item');
+            const navIndex = Array.from(navItems).findIndex(item => item.textContent.trim().includes(pageName === 'task' ? '任務' : pageName === 'reward' ? '獎勵' : '紀錄'));
+            if (navIndex !== -1) navItems[navIndex].classList.add('active');
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            list.innerHTML = '';
+            tasks.forEach(task => {
+                const isChecked = dailyCheckboxStates[todayStr].includes(task.id);
+                list.innerHTML += `
+                    <div class="task-card ${isChecked ? 'completed' : ''}" onclick="toggleTask('${task.id}', '${task.text}')">
+                        <div class="check-overlay">✔</div>
+                        <div class="task-text">${task.text}</div>
+                        <div class="task-score-text">+ 1 🪙</div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleTask(taskId, taskText) {
+            const todayLog = dailyEarnedLog[todayStr];
+            const checkedIndex = dailyCheckboxStates[todayStr].indexOf(taskId);
+
+            if (checkedIndex === -1) {
+                totalCoins += 1;
+                todayLog.earnedCoins += 1;
+                dailyCheckboxStates[todayStr].push(taskId);
+                logTransaction(taskText, 1);
+                triggerCoinAnimation();
+                fireConfetti();
+            } else {
+                totalCoins = Math.max(0, totalCoins - 1);
+                todayLog.earnedCoins = Math.max(0, todayLog.earnedCoins - 1);
+                dailyCheckboxStates[todayStr].splice(checkedIndex, 1);
+                logTransaction(`取消: ${taskText}`, -1);
+            }
+            updateDisplay();
+        }
+
+        function addCustomTask() {
+            const input = document.getElementById('custom-task-name');
+            const text = input.value.trim();
+            if (text === "") return;
+            
+            totalCoins += 1;
+            dailyEarnedLog[todayStr].earnedCoins += 1;
+            logTransaction(text, 1);
+            
+            triggerCoinAnimation();
+            fireConfetti();
+            input.value = "";
+            updateDisplay();
+        }
+
+        function triggerCoinAnimation() {
+            const container = document.getElementById('total-score-container');
+            container.classList.remove('coin-anim');
+            void container.offsetWidth; 
+            container.classList.add('coin-anim');
+        }
+
+        function renderRewards() {
+            const list = document.getElementById('reward-list');
+            list.innerHTML = '';
+            rewards.forEach(reward => {
+                const canAfford = totalCoins >= reward.cost;
+                const statusHtml = canAfford 
+                    ? `<div class="reward-status status-ready">✨ 可以兌換！</div>`
+                    : `<div class="reward-status status-wait">還差 ${reward.cost - totalCoins} 枚</div>`;
+
+                list.innerHTML += `
+                    <div class="reward-card" onclick="redeemReward('${reward.name}', ${reward.cost})">
+                        <div class="reward-name">${reward.name}</div>
+                        <div class="reward-cost-tag">${reward.cost} 🪙</div>
+                        ${statusHtml}
+                    </div>
+                `;
+            });
+        }
+
+        function redeemReward(rewardName, cost) {
+            if (totalCoins >= cost) {
+                if (confirm(`要用 ${cost} 枚金幣兌換「${rewardName}」嗎？`)) {
+                    totalCoins -= cost;
+                    logTransaction(`兌換: ${rewardName}`, -cost);
+                    fireConfetti(true);
+                    updateDisplay();
+                }
+            } else {
+                alert(`金幣還不夠喔，還差 ${cost - totalCoins} 枚！💪`);
+            }
+        }
+
+        function renderReport() {
+            let weekEarned = 0, weekTasks = 0;
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(); d.setDate(d.getDate() - i);
+                const dateStr = (new Date(d.getTime() - d.getTimezoneOffset() * 60000)).toISOString().split('T')[0];
+                if (dailyEarnedLog[dateStr]) weekEarned += dailyEarnedLog[dateStr].earnedCoins;
+                if (dailyCheckboxStates[dateStr]) weekTasks += dailyCheckboxStates[dateStr].length;
+            }
+            document.getElementById('week-earned-points').innerText = weekEarned;
+            document.getElementById('week-completed-tasks').innerText = weekTasks;
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-container');
+            container.innerHTML = '';
+            if(transactionHistory.length === 0) {
+                container.innerHTML = '<div style="text-align:center; color:#888; padding: 20px;">目前還沒有紀錄喔！</div>';
+                return;
+            }
+            transactionHistory.forEach(item => {
+                const isPos = item.amount > 0;
+                container.innerHTML += `
+                    <div class="history-item">
+                        <div class="history-time">${item.time}</div>
+                        <div class="history-desc">${item.desc}</div>
+                        <div class="history-amt ${isPos ? 'amt-pos' : 'amt-neg'}">${isPos ? '+' : ''}${item.amount}</div>
+                    </div>
+                `;
+            });
+        }
+
+        // 彩帶特效引擎
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function fireConfetti(isBig = false) {
+            const count = isBig ? 150 : 50;
+            const colors = ['#8DA399', '#E5A93C', '#E2E8E4', '#5B9B75', '#D49A36']; // 改用符合新配色的彩帶
+            for(let i=0; i<count; i++) {
+                particles.push({
+                    x: canvas.width / 2,
+                    y: canvas.height / 2 + 100,
+                    r: Math.random() * 6 + 4,
+                    dx: Math.random() * 10 - 5,
+                    dy: Math.random() * -15 - 5,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngleInc: (Math.random() * 0.07) + 0.05,
+                    tiltAngle: 0
+                });
+            }
+            if(particles.length > 0 && !animating) loopConfetti();
+        }
+
+        let animating = false;
+        function loopConfetti() {
+            animating = true;
+            requestAnimationFrame(loopConfetti);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            for(let i = 0; i < particles.length; i++) {
+                let p = particles[i];
+                p.tiltAngle += p.tiltAngleInc;
+                p.y += (Math.cos(p.tiltAngle) + 1 + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2;
+                p.dy += 0.2;
+                p.y += p.dy;
+                p.x += p.dx;
+
+                ctx.beginPath();
+                ctx.lineWidth = p.r;
+                ctx.strokeStyle = p.color;
+                ctx.moveTo(p.x + p.tilt + p.r, p.y);
+                ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                ctx.stroke();
+            }
+            
+            particles = particles.filter(p => p.y < canvas.height + 20);
+            if(particles.length === 0) animating = false;
+        }
+
+        init();
+    </script>
+</body>
+</html>
