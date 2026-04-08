@@ -7,16 +7,15 @@
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
     <style>
         :root {
-            /* 全新莫蘭迪清爽配色：鼠尾草綠 + 燕麥灰 */
-            --bg-color: #F4F6F5;      /* 帶點灰綠的極淺底色 */
-            --card-bg: #FFFFFF;       /* 純白卡片 */
-            --border-color: #E2E8E4;  /* 柔和的卡片邊框 */
-            --text-main: #4A5650;     /* 深墨綠色文字，取代純黑 */
-            --text-muted: #8B9B94;    /* 淺灰綠色次要文字 */
+            --bg-color: #F4F6F5;      
+            --card-bg: #FFFFFF;       
+            --border-color: #E2E8E4;  
+            --text-main: #4A5650;     
+            --text-muted: #8B9B94;    
             --nav-bg: #FFFFFF;
-            --header-bg: #8DA399;     /* 莫蘭迪鼠尾草綠 */
+            --header-bg: #8DA399;     
             --header-gradient: linear-gradient(135deg, #8DA399, #7A8C81);
-            --highlight: #E5A93C;     /* 金幣強調色 */
+            --highlight: #E5A93C;     
         }
 
         body {
@@ -48,6 +47,17 @@
             margin-bottom: 20px; color: white;
             position: relative; overflow: hidden;
         }
+
+        /* 新增：家長鎖 Icon 樣式 */
+        #lock-icon {
+            position: absolute; top: 20px; right: 20px;
+            font-size: 26px; cursor: pointer;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%; width: 45px; height: 45px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: 0.2s;
+        }
+        #lock-icon:active { transform: scale(0.9); }
 
         @keyframes breathing {
             0% { transform: scale(1); }
@@ -102,7 +112,7 @@
         .nav-item.active { color: var(--header-bg); transform: translateY(-4px) scale(1.1); }
         .nav-icon { font-size: 26px; margin-bottom: 4px; }
 
-        /* ================= 任務頁面樣式 (無背景色) ================= */
+        /* ================= 任務頁面樣式 ================= */
         #task-list { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
 
         .task-card {
@@ -154,7 +164,7 @@
         }
         .btn-main:active { transform: scale(0.92); }
 
-        /* ================= 獎勵頁面樣式 (2x2 無背景色) ================= */
+        /* ================= 獎勵頁面樣式 ================= */
         #reward-list { 
             display: grid; grid-template-columns: 1fr 1fr; gap: 15px; 
         }
@@ -207,7 +217,23 @@
         .amt-pos { color: #5B9B75; }
         .amt-neg { color: #C26D6D; }
 
-        /* 彩帶特效畫布 */
+        /* 新增：密碼輸入彈跳視窗 */
+        #pin-modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+        .pin-box {
+            background: white; padding: 30px 20px; border-radius: 25px; text-align: center;
+            width: 80%; max-width: 320px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        .pin-input {
+            font-size: 28px; width: 120px; text-align: center; letter-spacing: 12px;
+            padding: 10px; border: 2px solid var(--border-color); border-radius: 15px;
+            margin: 20px 0; outline: none; font-weight: bold; color: var(--text-main);
+        }
+        .pin-input:focus { border-color: var(--header-bg); }
+
         #confetti-canvas {
             position: fixed; top: 0; left: 0; width: 100%; height: 100%;
             pointer-events: none; z-index: 9999;
@@ -219,10 +245,23 @@
 
     <canvas id="confetti-canvas"></canvas>
 
+    <div id="pin-modal">
+        <div class="pin-box">
+            <h3 id="pin-title" style="margin-top:0;">輸入密碼</h3>
+            <p id="pin-desc" style="font-size:14px; color:var(--text-muted); margin:0;">請輸入 4 位數家長密碼</p>
+            <input type="password" id="pin-input" class="pin-input" maxlength="4" pattern="[0-9]*" inputmode="numeric" placeholder="••••">
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn-main" onclick="submitPin()">確認</button>
+                <button class="btn-main" style="background:#B0BEC5;" onclick="closePinModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
     <div id="page-content">
         <div class="header-card">
+            <div id="lock-icon" onclick="handleLockClick()">🔓</div>
             <div class="header-user">
-                <span class="username">👶 允哥的寶箱</span>
+                <span class="username">允哥的寶箱</span>
             </div>
             <div class="coins-display" id="total-score-container">
                 <span id="total-coins">0</span><span class="icon">🪙</span>
@@ -264,7 +303,7 @@
 
     <div id="bottom-nav">
         <div class="nav-item active" onclick="switchPage('task')">
-            <span class="nav-icon">💪</span><span>任務</span>
+            <span class="nav-icon">📌</span><span>任務</span>
         </div>
         <div class="nav-item" onclick="switchPage('reward')">
             <span class="nav-icon">🎁</span><span>獎勵</span>
@@ -275,16 +314,20 @@
     </div>
 
     <script>
-        // 升級資料庫到 v7
-        let totalCoins = parseInt(localStorage.getItem('yunge_v7_coins')) || parseInt(localStorage.getItem('yunge_v6_coins')) || 0;
-        let dailyEarnedLog = JSON.parse(localStorage.getItem('yunge_v7_log')) || JSON.parse(localStorage.getItem('yunge_v6_log')) || {};
-        let dailyCheckboxStates = JSON.parse(localStorage.getItem('yunge_v7_tasks')) || JSON.parse(localStorage.getItem('yunge_v6_tasks')) || {};
-        let transactionHistory = JSON.parse(localStorage.getItem('yunge_v7_history')) || JSON.parse(localStorage.getItem('yunge_v6_history')) || [];
+        // 繼承資料
+        let totalCoins = parseInt(localStorage.getItem('yunge_v8_coins')) || parseInt(localStorage.getItem('yunge_v7_coins')) || 0;
+        let dailyEarnedLog = JSON.parse(localStorage.getItem('yunge_v8_log')) || JSON.parse(localStorage.getItem('yunge_v7_log')) || {};
+        let dailyCheckboxStates = JSON.parse(localStorage.getItem('yunge_v8_tasks')) || JSON.parse(localStorage.getItem('yunge_v7_tasks')) || {};
+        let transactionHistory = JSON.parse(localStorage.getItem('yunge_v8_history')) || JSON.parse(localStorage.getItem('yunge_v7_history')) || [];
         
+        // 新增：家長鎖狀態與密碼
+        let parentPin = localStorage.getItem('yunge_v8_pin') || '';
+        let isLocked = localStorage.getItem('yunge_v8_locked') === 'true';
+        let pinActionType = ''; // 'setup' 或 'unlock'
+
         const getTodayStr = () => (new Date(Date.now() - (new Date()).getTimezoneOffset() * 60000)).toISOString().split('T')[0];
         const todayStr = getTodayStr();
 
-        // 移除圖示，純文字任務
         const tasks = [
             { id: 't1', text: '刷牙和上廁所' },
             { id: 't2', text: '自己選衣服穿' },
@@ -294,7 +337,6 @@
             { id: 't6', text: '15分鐘內吃完飯' }
         ];
 
-        // 移除圖示，更新獎勵名稱與點數
         const rewards = [
             { id: 'r1', name: '看電視 30分鐘', cost: 5 },
             { id: 'r2', name: '玩iPad 30分鐘', cost: 8 },
@@ -305,9 +347,82 @@
         function init() {
             if (!dailyEarnedLog[todayStr]) dailyEarnedLog[todayStr] = { earnedCoins: 0 };
             if (!dailyCheckboxStates[todayStr]) dailyCheckboxStates[todayStr] = [];
+            updateLockUI();
             switchPage('task');
             updateDisplay();
         }
+
+        // ================= 新增：家長鎖控制邏輯 =================
+        function updateLockUI() {
+            document.getElementById('lock-icon').innerText = isLocked ? '🔒' : '🔓';
+        }
+
+        function handleLockClick() {
+            const modal = document.getElementById('pin-modal');
+            const input = document.getElementById('pin-input');
+            const title = document.getElementById('pin-title');
+            const desc = document.getElementById('pin-desc');
+            
+            input.value = '';
+            
+            if (isLocked) {
+                // 解鎖模式
+                pinActionType = 'unlock';
+                title.innerText = '🔒 解除鎖定';
+                desc.innerText = '請輸入 4 位數家長密碼';
+                modal.style.display = 'flex';
+                input.focus();
+            } else {
+                // 上鎖模式
+                if (!parentPin) {
+                    // 第一次設定密碼
+                    pinActionType = 'setup';
+                    title.innerText = '⚙️ 設定密碼';
+                    desc.innerText = '為防止誤觸，請設定 4 位數字密碼';
+                    modal.style.display = 'flex';
+                    input.focus();
+                } else {
+                    // 已有密碼，直接上鎖
+                    isLocked = true;
+                    localStorage.setItem('yunge_v8_locked', 'true');
+                    updateLockUI();
+                    alert('🔒 寶箱已上鎖！現在只能觀看，無法更改點數。');
+                }
+            }
+        }
+
+        function closePinModal() {
+            document.getElementById('pin-modal').style.display = 'none';
+        }
+
+        function submitPin() {
+            const val = document.getElementById('pin-input').value;
+            if (val.length !== 4) {
+                alert('⚠️ 請輸入完整的 4 位數字！');
+                return;
+            }
+
+            if (pinActionType === 'setup') {
+                parentPin = val;
+                localStorage.setItem('yunge_v8_pin', parentPin);
+                isLocked = true;
+                localStorage.setItem('yunge_v8_locked', 'true');
+                updateLockUI();
+                closePinModal();
+                alert('✅ 密碼設定成功！寶箱已鎖定。');
+            } else if (pinActionType === 'unlock') {
+                if (val === parentPin) {
+                    isLocked = false;
+                    localStorage.setItem('yunge_v8_locked', 'false');
+                    updateLockUI();
+                    closePinModal();
+                } else {
+                    alert('❌ 密碼錯誤，請再試一次！');
+                    document.getElementById('pin-input').value = '';
+                }
+            }
+        }
+        // ========================================================
 
         function updateDisplay() {
             document.getElementById('total-coins').innerText = totalCoins;
@@ -319,10 +434,10 @@
         }
 
         function saveData() {
-            localStorage.setItem('yunge_v7_coins', totalCoins);
-            localStorage.setItem('yunge_v7_log', JSON.stringify(dailyEarnedLog));
-            localStorage.setItem('yunge_v7_tasks', JSON.stringify(dailyCheckboxStates));
-            localStorage.setItem('yunge_v7_history', JSON.stringify(transactionHistory));
+            localStorage.setItem('yunge_v8_coins', totalCoins);
+            localStorage.setItem('yunge_v8_log', JSON.stringify(dailyEarnedLog));
+            localStorage.setItem('yunge_v8_tasks', JSON.stringify(dailyCheckboxStates));
+            localStorage.setItem('yunge_v8_history', JSON.stringify(transactionHistory));
         }
 
         function logTransaction(desc, amount) {
@@ -358,6 +473,9 @@
         }
 
         function toggleTask(taskId, taskText) {
+            // 加入鎖定防護
+            if(isLocked) { alert('🔒 寶箱已上鎖！請找爸爸媽媽解鎖才能加分喔！'); return; }
+
             const todayLog = dailyEarnedLog[todayStr];
             const checkedIndex = dailyCheckboxStates[todayStr].indexOf(taskId);
 
@@ -378,6 +496,9 @@
         }
 
         function addCustomTask() {
+            // 加入鎖定防護
+            if(isLocked) { alert('🔒 寶箱已上鎖！請找爸爸媽媽解鎖才能加分喔！'); return; }
+
             const input = document.getElementById('custom-task-name');
             const text = input.value.trim();
             if (text === "") return;
@@ -419,6 +540,9 @@
         }
 
         function redeemReward(rewardName, cost) {
+            // 加入鎖定防護
+            if(isLocked) { alert('🔒 寶箱已上鎖！請找爸爸媽媽幫忙兌換喔！'); return; }
+
             if (totalCoins >= cost) {
                 if (confirm(`要用 ${cost} 枚金幣兌換「${rewardName}」嗎？`)) {
                     totalCoins -= cost;
@@ -476,7 +600,7 @@
 
         function fireConfetti(isBig = false) {
             const count = isBig ? 150 : 50;
-            const colors = ['#8DA399', '#E5A93C', '#E2E8E4', '#5B9B75', '#D49A36']; // 改用符合新配色的彩帶
+            const colors = ['#8DA399', '#E5A93C', '#E2E8E4', '#5B9B75', '#D49A36'];
             for(let i=0; i<count; i++) {
                 particles.push({
                     x: canvas.width / 2,
